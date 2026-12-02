@@ -1,4 +1,5 @@
 # MANAUDIO
+<img width="1672" height="941" alt="MANAUDIO_ Minimal Music in Monochrome" src="https://github.com/user-attachments/assets/f1892706-a94f-4c3a-a32c-2b685b0744c8" />
 
 **A minimal, customizable music player for Android.**  
 **یک موزیک‌پلیر مینیمال و قابل‌شخصی‌سازی برای اندروید.**
