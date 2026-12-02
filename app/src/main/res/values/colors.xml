@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="manaud_bg">#050505</color>
+    <color name="manaud_surface">#101010</color>
+    <color name="manaud_raised">#242424</color>
+    <color name="manaud_muted">#777777</color>
+    <color name="manaud_text">#C8C8C8</color>
+</resources>
