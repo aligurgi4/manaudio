@@ -134,6 +134,9 @@ data class PlayerUiState(
 
 data class AppSettings(
     val darkMode: Boolean = true,
+    val accentKey: String = "mono",
+    val activeProfileId: String = "default",
+    val profiles: List<PersonalizationProfile> = listOf(PersonalizationProfile()),
     val language: String = "en",
     val cavaStyle: CavaStyle = CavaStyle.BARS,
     val showMiniCava: Boolean = true,
@@ -149,4 +152,14 @@ data class AppSettings(
     val bassBoost: Int = 0,
     val sleepTimerEnd: Long = 0L,
     val notificationPermissionAsked: Boolean = false,
+)
+
+data class PersonalizationProfile(
+    val id: String = "default",
+    val name: String = "Default",
+    val darkMode: Boolean = true,
+    val accentKey: String = "mono",
+    val cavaStyle: CavaStyle = CavaStyle.BARS,
+    val showMiniCava: Boolean = true,
+    val reduceMotion: Boolean = false,
 )

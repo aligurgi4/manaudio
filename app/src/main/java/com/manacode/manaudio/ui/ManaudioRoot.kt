@@ -124,7 +124,7 @@ fun ManaudioRoot(
     var wipeOrigin by remember { mutableStateOf(Offset.Zero) }
     var wipeColor by remember { mutableStateOf(Color.Transparent) }
 
-    ManaudioTheme(dark = settings.darkMode, persian = settings.language == "fa") {
+    ManaudioTheme(dark = settings.darkMode, persian = settings.language == "fa", accentKey = settings.accentKey) {
         SideEffect { UiLanguage.current = settings.language }
         androidx.compose.runtime.CompositionLocalProvider(
             LocalLayoutDirection provides if (settings.language == "fa") LayoutDirection.Rtl else LayoutDirection.Ltr,
@@ -460,6 +460,10 @@ fun ManaudioRoot(
                                             progress = progress,
                                             player = playerState,
                                             nowPlayingTrack = trackById[playerState.trackId],
+                                            onDarkMode = { desiredDark ->
+                                                if (desiredDark != settings.darkMode) toggleTheme(Offset.Zero)
+                                            },
+                                            onAccent = { app.settings.setAccent(it) },
                                             onLanguage = { app.settings.setLanguage(it) },
                                             onCavaStyle = { app.settings.setCavaStyle(it) },
                                             onMiniCava = { app.settings.setMiniCava(it) },
@@ -484,6 +488,10 @@ fun ManaudioRoot(
                                             onOpenEqualizer = { showEqualizer = true },
                                             onOpenSleepTimer = { showSleepTimer = true },
                                             onOpenNotificationSettings = { openNotificationSettings() },
+                                            onCreateProfile = { app.settings.createProfile(it) },
+                                            onRenameProfile = { app.settings.renameActiveProfile(it) },
+                                            onActivateProfile = { app.settings.activateProfile(it) },
+                                            onRestoreDefaultProfile = { app.settings.restoreDefaultProfile() },
                                         )
                                     }
                                     Screen.NowPlaying -> NowPlayingScreen(
@@ -717,6 +725,7 @@ fun ManaudioRoot(
                                     onClick = { push(Screen.NowPlaying) },
                                     onTogglePlay = { app.player.togglePlayPause() },
                                     onNext = { app.player.next() },
+                                    showMiniCava = settings.showMiniCava,
                                 )
                             }
                             if (current == null) {

@@ -27,6 +27,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -68,8 +69,14 @@ import com.manacode.manaudio.ui.theme.Ink
 import com.manacode.manaudio.ui.theme.Muted
 import com.manacode.manaudio.ui.theme.Raised
 import com.manacode.manaudio.ui.theme.Silver
+import androidx.compose.ui.platform.LocalUriHandler
 import com.manacode.manaudio.ui.theme.Surface
 import kotlinx.coroutines.delay
+
+private data class SupportMethod(val title: String, val url: String)
+
+// Intentionally empty until MANACODE provides verified support destinations.
+private val supportMethods = emptyList<SupportMethod>()
 
 @Composable
 fun SettingsScreen(
@@ -78,6 +85,8 @@ fun SettingsScreen(
     progress: ScanProgress,
     player: PlayerUiState,
     nowPlayingTrack: Track?,
+    onDarkMode: (Boolean) -> Unit,
+    onAccent: (String) -> Unit,
     onLanguage: (String) -> Unit,
     onCavaStyle: (CavaStyle) -> Unit,
     onMiniCava: (Boolean) -> Unit,
@@ -92,6 +101,10 @@ fun SettingsScreen(
     onOpenEqualizer: () -> Unit,
     onOpenSleepTimer: () -> Unit,
     onOpenNotificationSettings: () -> Unit,
+    onCreateProfile: (String) -> Unit,
+    onRenameProfile: (String) -> Unit,
+    onActivateProfile: (String) -> Unit,
+    onRestoreDefaultProfile: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
@@ -116,7 +129,54 @@ fun SettingsScreen(
             )
         }
 
-        item { SettingsSection(tr("APPEARANCE")) }
+        item {
+            PersonalizationStudio(
+                settings = settings,
+                onDarkMode = onDarkMode,
+                onAccent = onAccent,
+                onCavaStyle = onCavaStyle,
+                onMiniCava = onMiniCava,
+                onReduceMotion = onReduceMotion,
+                onCreateProfile = onCreateProfile,
+                onRenameProfile = onRenameProfile,
+                onActivateProfile = onActivateProfile,
+                onRestoreDefault = onRestoreDefaultProfile,
+            )
+        }
+
+        item { SettingsSection(tr("SUPPORT")) }
+        item {
+            val uriHandler = LocalUriHandler.current
+            SettingsCard {
+                SettingsRow(
+                    title = tr("Support MANACODE"),
+                    icon = ManaIcon.HEART,
+                )
+                ManaDivider()
+                Text(
+                    text = tr("MANAUDIO is a free music player developed by MANACODE. If you enjoy using it, you can optionally support its continued development."),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = Silver,
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+                )
+                if (supportMethods.isEmpty()) {
+                    Text(
+                        text = tr("Support methods will be available soon."),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = Muted,
+                        modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 14.dp),
+                    )
+                } else {
+                    supportMethods.forEach { method ->
+                        TextButton(onClick = { uriHandler.openUri(method.url) }) {
+                            Text(tr(method.title))
+                        }
+                    }
+                }
+            }
+        }
+
+        item { SettingsSection(tr("LANGUAGE")) }
         item {
             SettingsCard {
                 SettingsRow(
@@ -136,56 +196,6 @@ fun SettingsScreen(
                                 onClick = { onLanguage("fa") },
                             )
                         }
-                    },
-                )
-                ManaDivider()
-                Column(Modifier.padding(horizontal = 16.dp).padding(top = 14.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(
-                            text = tr("VISUALIZER"),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = Muted,
-                            modifier = Modifier.weight(1f),
-                        )
-                        Text(
-                            text = tr(settings.cavaStyle.label).uppercase(),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = Silver,
-                        )
-                    }
-                    CavaVisualizer(
-                        style = settings.cavaStyle,
-                        demo = true,
-                        modifier = Modifier.fillMaxWidth().height(54.dp).padding(top = 4.dp),
-                    )
-                    Spacer(Modifier.height(10.dp))
-                    LazyRow(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        contentPadding = PaddingValues(bottom = 14.dp),
-                    ) {
-                        items(CavaStyle.entries) { style ->
-                            ManaChip(
-                                label = tr(style.label),
-                                selected = style == settings.cavaStyle,
-                                onClick = { onCavaStyle(style) },
-                            )
-                        }
-                    }
-                }
-                ManaDivider()
-                SettingsRow(
-                    title = tr("Mini cava"),
-                    subtitle = tr("Small bars beside the mini player"),
-                    trailing = {
-                        ManaSwitch(checked = settings.showMiniCava, onCheckedChange = onMiniCava)
-                    },
-                )
-                ManaDivider()
-                SettingsRow(
-                    title = tr("Reduce motion"),
-                    subtitle = tr("Calmer transitions and visualizer"),
-                    trailing = {
-                        ManaSwitch(checked = settings.reduceMotion, onCheckedChange = onReduceMotion)
                     },
                 )
             }

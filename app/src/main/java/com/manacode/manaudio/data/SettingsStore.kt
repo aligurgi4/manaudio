@@ -2,6 +2,8 @@ package com.manacode.manaudio.data
 
 import android.content.Context
 import android.content.SharedPreferences
+import org.json.JSONArray
+import org.json.JSONObject
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -18,6 +20,22 @@ class SettingsStore(context: Context) {
     val value: AppSettings get() = _settings.value
 
     private fun readSettings(): AppSettings {
+        val darkMode = prefs.getBoolean(KEY_DARK_MODE, true)
+        val accentKey = prefs.getString(KEY_ACCENT, "mono")?.takeIf { it in ACCENT_KEYS } ?: "mono"
+        val cavaStyle = CavaStyle.fromKey(prefs.getString(KEY_CAVA_STYLE, null))
+        val reduceMotion = prefs.getBoolean(KEY_REDUCE_MOTION, false)
+        val savedProfiles = readProfiles()
+        val profiles = if (savedProfiles.isEmpty()) {
+            listOf(PersonalizationProfile(
+                darkMode = darkMode,
+                accentKey = accentKey,
+                cavaStyle = cavaStyle,
+                showMiniCava = prefs.getBoolean(KEY_MINI_CAVA, true),
+                reduceMotion = reduceMotion,
+            ))
+        } else savedProfiles
+        val activeProfileId = prefs.getString(KEY_ACTIVE_PROFILE, "default")
+            ?.takeIf { id -> profiles.any { it.id == id } } ?: profiles.first().id
         val bands = prefs.getString(KEY_EQ_BANDS, null)
             ?.split(',')
             ?.mapNotNull { it.toFloatOrNull() }
@@ -25,11 +43,14 @@ class SettingsStore(context: Context) {
             ?: listOf(0f, 0f, 0f, 0f, 0f)
 
         return AppSettings(
-            darkMode = prefs.getBoolean(KEY_DARK_MODE, true),
+            darkMode = darkMode,
+            accentKey = accentKey,
+            activeProfileId = activeProfileId,
+            profiles = profiles,
             language = prefs.getString(KEY_LANGUAGE, "en")?.takeIf { it == "fa" } ?: "en",
-            cavaStyle = CavaStyle.fromKey(prefs.getString(KEY_CAVA_STYLE, null)),
+            cavaStyle = cavaStyle,
             showMiniCava = prefs.getBoolean(KEY_MINI_CAVA, true),
-            reduceMotion = prefs.getBoolean(KEY_REDUCE_MOTION, false),
+            reduceMotion = reduceMotion,
             autoScanOnLaunch = prefs.getBoolean(KEY_AUTO_SCAN, true),
             minDurationSec = prefs.getInt(KEY_MIN_DURATION, 20),
             resumeLastSession = prefs.getBoolean(KEY_RESUME, true),
@@ -45,10 +66,30 @@ class SettingsStore(context: Context) {
     }
 
     fun update(transform: (AppSettings) -> AppSettings) {
-        val updated = transform(_settings.value)
+        val previous = _settings.value
+        var updated = transform(previous)
+        if (updated.activeProfileId == previous.activeProfileId && (
+                updated.darkMode != previous.darkMode || updated.accentKey != previous.accentKey ||
+                    updated.cavaStyle != previous.cavaStyle || updated.showMiniCava != previous.showMiniCava ||
+                    updated.reduceMotion != previous.reduceMotion
+            )
+        ) {
+            updated = updated.copy(profiles = updated.profiles.map { profile ->
+                if (profile.id == updated.activeProfileId) profile.copy(
+                    darkMode = updated.darkMode,
+                    accentKey = updated.accentKey,
+                    cavaStyle = updated.cavaStyle,
+                    showMiniCava = updated.showMiniCava,
+                    reduceMotion = updated.reduceMotion,
+                ) else profile
+            })
+        }
         _settings.value = updated
         prefs.edit()
             .putBoolean(KEY_DARK_MODE, updated.darkMode)
+            .putString(KEY_ACCENT, updated.accentKey)
+            .putString(KEY_ACTIVE_PROFILE, updated.activeProfileId)
+            .putString(KEY_PROFILES, encodeProfiles(updated.profiles))
             .putString(KEY_LANGUAGE, updated.language)
             .putString(KEY_CAVA_STYLE, updated.cavaStyle.key)
             .putBoolean(KEY_MINI_CAVA, updated.showMiniCava)
@@ -69,6 +110,7 @@ class SettingsStore(context: Context) {
 
     fun setCavaStyle(style: CavaStyle) = update { it.copy(cavaStyle = style) }
     fun setDarkMode(enabled: Boolean) = update { it.copy(darkMode = enabled) }
+    fun setAccent(key: String) = update { it.copy(accentKey = key.takeIf { it in ACCENT_KEYS } ?: "mono") }
     fun setLanguage(language: String) = update { it.copy(language = if (language == "fa") "fa" else "en") }
     fun setMiniCava(enabled: Boolean) = update { it.copy(showMiniCava = enabled) }
     fun setReduceMotion(enabled: Boolean) = update { it.copy(reduceMotion = enabled) }
@@ -88,6 +130,54 @@ class SettingsStore(context: Context) {
         it.copy(notificationPermissionAsked = asked)
     }
 
+    fun createProfile(name: String) = update { current ->
+        val profile = PersonalizationProfile(
+            id = java.util.UUID.randomUUID().toString(),
+            name = name.trim().take(28).ifBlank { "Profile ${current.profiles.size + 1}" },
+            darkMode = current.darkMode,
+            accentKey = current.accentKey,
+            cavaStyle = current.cavaStyle,
+            showMiniCava = current.showMiniCava,
+            reduceMotion = current.reduceMotion,
+        )
+        current.copy(activeProfileId = profile.id, profiles = current.profiles + profile)
+    }
+
+    fun renameActiveProfile(name: String) = update { current ->
+        val safeName = name.trim().take(28)
+        if (safeName.isBlank()) current else current.copy(profiles = current.profiles.map {
+            if (it.id == current.activeProfileId) it.copy(name = safeName) else it
+        })
+    }
+
+    fun activateProfile(id: String) = update { current ->
+        val profile = current.profiles.firstOrNull { it.id == id } ?: return@update current
+        current.copy(
+            activeProfileId = profile.id,
+            darkMode = profile.darkMode,
+            accentKey = profile.accentKey,
+            cavaStyle = profile.cavaStyle,
+            showMiniCava = profile.showMiniCava,
+            reduceMotion = profile.reduceMotion,
+        )
+    }
+
+    fun restoreDefaultProfile() = update { current ->
+        val defaults = PersonalizationProfile()
+        val profiles = current.profiles.map { if (it.id == "default") defaults else it }
+            .ifEmpty { listOf(defaults) }
+            .let { items -> if (items.any { it.id == "default" }) items else listOf(defaults) + items }
+        current.copy(
+            activeProfileId = "default",
+            darkMode = defaults.darkMode,
+            accentKey = defaults.accentKey,
+            cavaStyle = defaults.cavaStyle,
+            showMiniCava = defaults.showMiniCava,
+            reduceMotion = defaults.reduceMotion,
+            profiles = profiles,
+        )
+    }
+
     fun saveLastSession(trackId: Long, position: Long) {
         prefs.edit()
             .putLong(KEY_LAST_TRACK, trackId)
@@ -98,8 +188,40 @@ class SettingsStore(context: Context) {
     fun lastTrackId(): Long = prefs.getLong(KEY_LAST_TRACK, -1L)
     fun lastPosition(): Long = prefs.getLong(KEY_LAST_POSITION, 0L)
 
+    private fun readProfiles(): List<PersonalizationProfile> = runCatching {
+        val array = JSONArray(prefs.getString(KEY_PROFILES, "[]"))
+        (0 until array.length()).mapNotNull { index ->
+            val item = array.optJSONObject(index) ?: return@mapNotNull null
+            val id = item.optString("id").takeIf(String::isNotBlank) ?: return@mapNotNull null
+            PersonalizationProfile(
+                id = id,
+                name = item.optString("name", "Profile").take(28),
+                darkMode = item.optBoolean("darkMode", true),
+                accentKey = item.optString("accentKey", "mono").takeIf { it in ACCENT_KEYS } ?: "mono",
+                cavaStyle = CavaStyle.fromKey(item.optString("cavaStyle")),
+                showMiniCava = item.optBoolean("showMiniCava", true),
+                reduceMotion = item.optBoolean("reduceMotion", false),
+            )
+        }
+    }.getOrDefault(emptyList())
+
+    private fun encodeProfiles(profiles: List<PersonalizationProfile>): String = JSONArray().apply {
+        profiles.forEach { profile -> put(JSONObject().apply {
+            put("id", profile.id)
+            put("name", profile.name)
+            put("darkMode", profile.darkMode)
+            put("accentKey", profile.accentKey)
+            put("cavaStyle", profile.cavaStyle.key)
+            put("showMiniCava", profile.showMiniCava)
+            put("reduceMotion", profile.reduceMotion)
+        }) }
+    }.toString()
+
     companion object {
         private const val KEY_DARK_MODE = "dark_mode"
+        private const val KEY_ACCENT = "personalization_accent"
+        private const val KEY_ACTIVE_PROFILE = "personalization_active_profile"
+        private const val KEY_PROFILES = "personalization_profiles"
         private const val KEY_LANGUAGE = "language"
         private const val KEY_CAVA_STYLE = "cava_style"
         private const val KEY_MINI_CAVA = "mini_cava"
@@ -117,5 +239,6 @@ class SettingsStore(context: Context) {
         private const val KEY_NOTIF_ASKED = "notif_asked"
         private const val KEY_LAST_TRACK = "last_track"
         private const val KEY_LAST_POSITION = "last_position"
+        private val ACCENT_KEYS = setOf("mono", "amber", "blue", "violet", "teal")
     }
 }

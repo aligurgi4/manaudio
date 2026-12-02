@@ -45,6 +45,7 @@ fun MiniPlayer(
     onClick: () -> Unit,
     onTogglePlay: () -> Unit,
     onNext: () -> Unit,
+    showMiniCava: Boolean = true,
     modifier: Modifier = Modifier,
 ) {
     val shape = RoundedCornerShape(14.dp)
@@ -125,11 +126,14 @@ fun MiniPlayer(
                         modifier = Modifier.weight(1f, fill = false),
                     )
                     Spacer(Modifier.width(7.dp))
-                    PlayingIndicator(
-                        playing = state.playing,
-                        modifier = Modifier.size(width = 12.dp, height = 10.dp),
-                        tint = com.manacode.manaudio.ui.theme.Muted,
-                    )
+                    if (showMiniCava) {
+                        Spacer(Modifier.width(7.dp))
+                        PlayingIndicator(
+                            playing = state.playing,
+                            modifier = Modifier.size(width = 12.dp, height = 10.dp),
+                            tint = com.manacode.manaudio.ui.theme.Muted,
+                        )
+                    }
                 }
             }
             ManaIconButton(

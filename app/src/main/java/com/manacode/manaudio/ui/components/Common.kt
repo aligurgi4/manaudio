@@ -70,6 +70,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.manacode.manaudio.ui.theme.Ink
+import com.manacode.manaudio.ui.theme.Accent
 import com.manacode.manaudio.ui.theme.Muted
 import com.manacode.manaudio.ui.theme.Raised
 import com.manacode.manaudio.ui.theme.Silver
@@ -189,7 +190,7 @@ fun ManaPillButton(
             .height(if (compact) 36.dp else 44.dp)
             .graphicsLayer { scaleX = pressScale; scaleY = pressScale }
             .clip(CircleShape)
-            .background(if (filled) Silver else Color.Transparent)
+            .background(if (filled) Accent else Color.Transparent)
             .border(1.dp, if (filled) Color.Transparent else Raised, CircleShape)
             .clickable(
                 enabled = enabled,
@@ -228,8 +229,8 @@ fun ManaChip(
     Box(
         modifier = modifier
             .clip(CircleShape)
-            .background(if (selected) Silver else Color.Transparent)
-            .border(1.dp, if (selected) Silver else Raised, CircleShape)
+            .background(if (selected) Accent else Color.Transparent)
+            .border(1.dp, if (selected) Accent else Raised, CircleShape)
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,
@@ -263,7 +264,7 @@ fun ManaSwitch(
             .width(44.dp)
             .height(24.dp)
             .clip(CircleShape)
-            .background(if (checked) Silver else Raised)
+            .background(if (checked) Accent else Raised)
             .clickable(
                 enabled = enabled,
                 role = Role.Switch,

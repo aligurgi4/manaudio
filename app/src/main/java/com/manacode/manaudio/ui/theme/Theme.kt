@@ -59,18 +59,29 @@ var Muted by mutableStateOf(DarkMuted)
     private set
 var Silver by mutableStateOf(DarkSilver)
     private set
+var Accent by mutableStateOf(DarkSilver)
+    private set
 
-fun updateManaPalette(dark: Boolean) {
+private fun accentColor(key: String, dark: Boolean): Color = when (key) {
+    "amber" -> Color(0xFFE2B66F)
+    "blue" -> Color(0xFF86AFCB)
+    "violet" -> Color(0xFFB6A0D8)
+    "teal" -> Color(0xFF80B8AA)
+    else -> if (dark) DarkSilver else LightSilver
+}
+
+fun updateManaPalette(dark: Boolean, accentKey: String = "mono") {
     Ink = if (dark) DarkInk else LightInk
     Surface = if (dark) DarkSurface else LightSurface
     Raised = if (dark) DarkRaised else LightRaised
     Muted = if (dark) DarkMuted else LightMuted
     Silver = if (dark) DarkSilver else LightSilver
+    Accent = accentColor(accentKey, dark)
 }
 
-private fun colorScheme(dark: Boolean) = if (dark) {
+private fun colorScheme(dark: Boolean, accentKey: String) = if (dark) {
     darkColorScheme(
-        primary = DarkSilver,
+        primary = accentColor(accentKey, true),
         onPrimary = DarkInk,
         primaryContainer = DarkRaised,
         onPrimaryContainer = DarkSilver,
@@ -97,7 +108,7 @@ private fun colorScheme(dark: Boolean) = if (dark) {
     )
 } else {
     lightColorScheme(
-        primary = LightSilver,
+        primary = accentColor(accentKey, false),
         onPrimary = LightInk,
         primaryContainer = LightSurface,
         onPrimaryContainer = LightSilver,
@@ -149,9 +160,9 @@ val ManaShapes = Shapes(
 )
 
 @Composable
-fun ManaudioTheme(dark: Boolean = true, persian: Boolean = false, content: @Composable () -> Unit) {
-    SideEffect { updateManaPalette(dark) }
-    val scheme = colorScheme(dark)
+fun ManaudioTheme(dark: Boolean = true, persian: Boolean = false, accentKey: String = "mono", content: @Composable () -> Unit) {
+    SideEffect { updateManaPalette(dark, accentKey) }
+    val scheme = colorScheme(dark, accentKey)
     MaterialTheme(
         colorScheme = scheme,
         typography = manaTypography(
