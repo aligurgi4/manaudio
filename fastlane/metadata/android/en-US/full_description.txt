@@ -1,0 +1,13 @@
+MANAUDIO is a minimalist music player designed for a calm and personal listening experience.
+
+Features:
+• Play music stored locally on your device
+• Clean, dark and light themes
+• Customizable accent colors
+• Audio visualizer with Cava-style visuals
+• Mini visualizer in the player
+• Personalization settings
+• Persian and English language support
+• No account required
+
+MANAUDIO is built to keep your music experience simple, focused and customizable.

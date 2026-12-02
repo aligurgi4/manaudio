@@ -1,0 +1,2 @@
+A minimal, customizable offline music player for Android.
+

@@ -1,0 +1,6 @@
+MANAUDIO 1.0.1
+
+- Improved app customization
+- Added visualizer settings
+- Refined player interface
+- Bug fixes and stability improvements
