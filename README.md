@@ -119,15 +119,11 @@ The first build may need to download Gradle and project dependencies.
 
 - MANAUDIO is free and open source.
 - The project is still in development.
-- There is currently no stable release.
-- Release builds and distribution channels will be announced when ready.
 
 ### فارسی
 
 - MANAUDIO یک پروژه‌ی رایگان و متن‌باز است.
 - پروژه همچنان در حال توسعه است.
-- در حال حاضر نسخه‌ی پایدار منتشر نشده است.
-- نسخه‌های انتشار و روش‌های دریافت برنامه پس از آماده‌شدن اعلام خواهند شد.
 
 ---
 
